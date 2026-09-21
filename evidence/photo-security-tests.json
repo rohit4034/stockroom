@@ -1,0 +1,25 @@
+{
+  "testedAt": "2026-09-20T06:37:17.184Z",
+  "results": [
+    {
+      "test": "Owner upload and persistent authenticated download preserve photo bytes",
+      "status": "passed"
+    },
+    {
+      "test": "Other account and anonymous downloads/signing denied",
+      "status": "passed"
+    },
+    {
+      "test": "Other account cannot upload into owner folder or delete owner photo",
+      "status": "passed"
+    },
+    {
+      "test": "Bucket enforces image MIME allowlist and 5 MB size limit",
+      "status": "passed"
+    },
+    {
+      "test": "Vehicle cannot reference another owner photo path",
+      "status": "passed"
+    }
+  ]
+}

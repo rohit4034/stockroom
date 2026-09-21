@@ -1,0 +1,6 @@
+Stockroom is an inventory and gross-profit dashboard for a vehicle dealership. This walkthrough uses fictional transactions and real, credited model photographs. The voice is synthesized.
+The overview answers four useful questions: how much capital is on the floor, how much completed sales earned, their gross margin, and how long the cars took to sell.
+The monthly profit chart and aging bands come from database calculations. Asking prices are never counted as revenue. The make comparison shows sample counts, so small samples are visible.
+Inventory supports search, pagination, and sold or in-stock filters. Every vehicle connects to its acquisition, itemized costs, and a single sale.
+The ledger is the strongest part. Changing a cost recalculates gross profit, while conflicting edits and linked deletions receive clear feedback.
+The hardest part was preserving ownership and transaction integrity across the calculations. Row-level security, composite foreign keys, and security-invoker queries enforce that boundary. Automated tests check two separate accounts, exact profit calculations, persistence, and recovery from failed requests.

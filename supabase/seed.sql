@@ -1,0 +1,1 @@
+-- Authenticated demo data is provisioned by scripts/seed.mjs.
