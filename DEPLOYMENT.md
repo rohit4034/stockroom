@@ -1,3 +1,13 @@
+# Stockroom — Neon migration (23 Dec 2026)
+
+Stockroom now runs on **Neon Postgres** (project `stockroom`, aws-ap-southeast-1, PG17) instead of the paused Supabase project.
+- Schema: `db/001_schema.sql` (users, sessions, vehicles, costs, sales, vehicle_photos, financial view, analytics function). Owner scoping is enforced server-side in Next.js API routes, replacing Supabase Auth + RLS.
+- Auth: email/password with scrypt-hashed passwords and httpOnly session cookies (hashed session tokens in Neon). Sign-up and sign-in in the UI; demo account `analyst@stockroom.demo` / `Stockroom-Demo-2026!` (also reviewer@stockroom.demo).
+- Photos: uploaded JPG/PNG/WebP up to 4 MB stored as owner-scoped rows in Neon and served via authenticated `/api/photos/[id]` (interim — move to Vercel Blob/R2 when provisioned; no purchase made).
+- Env: `DATABASE_URL` and `AUTH_SECRET` (server-only, sensitive in Vercel). Seed/repair: `npm run seed:neon` (applies schema, seeds demo data if empty).
+- Live: https://stockroom-six-kappa.vercel.app
+
+---
 # Stockroom deployment handoff
 
 The local application is complete and runs at http://localhost:3300. The hosted Supabase project `qwiladsujzxxswbkceqj` is connected, both migrations are applied, and demo data is seeded. The public frontend is deployed at https://stockroom-six-kappa.vercel.app. Do not deploy with the local 127.0.0.1 database URL.

@@ -44,9 +44,9 @@ export function RecordForm({
     if (!file) return;
     if (
       !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-      file.size > 5 * 1024 * 1024
+      file.size > 4 * 1024 * 1024
     ) {
-      setPhotoError("Choose a JPG, PNG or WebP image up to 5 MB.");
+      setPhotoError("Choose a JPG, PNG or WebP image up to 4 MB.");
       event.target.value = "";
       return;
     }
@@ -187,7 +187,7 @@ export function RecordForm({
                   />
                 </label>
                 <p id="photo-help" className="muted">
-                  JPG, PNG or WebP · up to 5 MB. Saved privately with your
+                  JPG, PNG or WebP · up to 4 MB. Saved privately with your
                   vehicle.
                 </p>
                 {(photo || (values.image_path && !removePhoto)) && (

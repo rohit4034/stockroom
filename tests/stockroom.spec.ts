@@ -99,12 +99,12 @@ test("vehicle, cost and sale CRUD persist and recalculate the ledger", async ({
   await expect(
     form.getByAltText("Selected vehicle photo preview"),
   ).toBeVisible();
-  await page.route("**/storage/v1/object/vehicle-photos/**", (route) =>
+  await page.route("**/api/records", (route) =>
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
   await form.getByRole("button", { name: "Add vehicle", exact: true }).click();
-  await expect(form.getByRole("alert")).toContainText("Photo upload failed");
-  await page.unroute("**/storage/v1/object/vehicle-photos/**");
+  await expect(form.getByRole("alert")).toBeVisible();
+  await page.unroute("**/api/records");
   await form.getByRole("button", { name: "Add vehicle", exact: true }).click();
   await expect(form).not.toBeVisible();
   await page

@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -18,7 +17,7 @@ import {
   Check,
   Clock3,
 } from "lucide-react";
-import { database, inventory, report as getReport, remove } from "@/lib/data";
+import { me, signIn, signUp, signOut, inventory, report as getReport, remove, type SessionUser } from "@/lib/data";
 import {
   money,
   type Entity,
@@ -32,8 +31,8 @@ import { RecordForm, type EditSpec } from "./record-form";
 import { VehicleDetail } from "./vehicle-detail";
 
 export function Stockroom() {
-  const client = database();
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<{ user: SessionUser } | null>(null);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState("");
   const [signing, setSigning] = useState(false);
@@ -60,29 +59,12 @@ export function Stockroom() {
   const confirm = useRef<HTMLDialogElement>(null);
   const userId = session?.user.id;
   useEffect(() => {
-    if (!client) {
-      queueMicrotask(() => setAuthReady(true));
-      return;
-    }
     let active = true;
-    const { data } = client.auth.onAuthStateChange((_event, next) => {
-      if (active) {
-        setSession(next);
-        setAuthReady(true);
-      }
-    });
-    client.auth.getSession().then(({ data, error }) => {
-      if (active) {
-        setSession(data.session);
-        setAuthReady(true);
-        if (error) setAuthError("Your session expired. Sign in again.");
-      }
-    });
-    return () => {
-      active = false;
-      data.subscription.unsubscribe();
-    };
-  }, [client]);
+    me()
+      .then((user) => { if (active) { setSession(user ? { user } : null); setAuthReady(true); } })
+      .catch(() => { if (active) setAuthReady(true); });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     if (!userId) return;
     let active = true;
@@ -124,33 +106,22 @@ export function Stockroom() {
   }, [toast]);
   async function login(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!client) return;
     setSigning(true);
     setAuthError("");
     const fields = new FormData(event.currentTarget);
     try {
-      const { error } = await client.auth.signInWithPassword({
-        email: String(fields.get("email")).trim(),
-        password: String(fields.get("password")),
-      });
-      if (error)
-        setAuthError(
-          error.status === 400
-            ? "Check your email and password."
-            : "Sign-in service unavailable. Try again shortly.",
-        );
-    } catch {
-      setAuthError("Could not reach the sign-in service.");
+      const email = String(fields.get("email")).trim();
+      const password = String(fields.get("password"));
+      const user = authMode === "signup" ? await signUp(email, password) : await signIn(email, password);
+      setSession({ user });
+    } catch (reason) {
+      setAuthError(reason instanceof Error ? reason.message : "Could not reach the sign-in service.");
     } finally {
       setSigning(false);
     }
   }
   async function logout() {
-    const result = await client!.auth.signOut();
-    if (result.error) {
-      setError("Sign-out failed. Please try again.");
-      return;
-    }
+    try { await signOut(); } catch { setError("Sign-out failed. Please try again."); return; }
     setSession(null);
     setReport(undefined);
     setRows([]);
@@ -246,19 +217,10 @@ export function Stockroom() {
               Inventory and gross-profit analytics, grounded in your
               transactions.
             </p>
-            {client ? (
-              <form onSubmit={login}>
-                {/^http:\/\/(127\.0\.0\.1|localhost):55321/.test(
-                  process.env.NEXT_PUBLIC_SUPABASE_URL || "",
-                ) && (
-                  <button
-                    type="button"
-                    className="secondary demo-button"
-                    onClick={fillDemo}
-                  >
-                    Fill demo credentials <ArrowDownRight size={15} />
-                  </button>
-                )}
+            <form onSubmit={login}>
+                <button type="button" className="secondary demo-button" onClick={fillDemo}>
+                  Fill demo credentials <ArrowDownRight size={15} />
+                </button>
                 <label>
                   Email
                   <input
@@ -273,7 +235,7 @@ export function Stockroom() {
                   <input
                     type="password"
                     name="password"
-                    autoComplete="current-password"
+                    autoComplete={authMode === "signup" ? "new-password" : "current-password"}
                     required
                   />
                 </label>
@@ -283,16 +245,13 @@ export function Stockroom() {
                   </div>
                 )}
                 <button className="primary" disabled={signing}>
-                  {signing ? "Signing in…" : "Open stockroom"}
+                  {signing ? "Please wait…" : authMode === "signup" ? "Create account" : "Open stockroom"}
                   <ArrowUpRight size={17} />
                 </button>
+                <button type="button" className="text-button" onClick={() => { setAuthMode(authMode === "signup" ? "login" : "signup"); setAuthError(""); }}>
+                  {authMode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
+                </button>
               </form>
-            ) : (
-              <div className="error">
-                Database not configured. Run npm run setup:local, then restart
-                the server.
-              </div>
-            )}
             <p className="privacy">
               <ShieldCheck size={16} />
               Private account. Database-enforced access.

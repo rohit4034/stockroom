@@ -1,9 +1,8 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Camera } from "lucide-react";
 import photos from "@/lib/car-photos.json";
-import { database, PHOTO_BUCKET } from "@/lib/data";
 import type { Vehicle } from "@/lib/model";
 
 export function photoKey(vehicle: Pick<Vehicle, "make" | "model">) {
@@ -77,33 +76,7 @@ export function VehiclePhoto({
 }
 
 function UploadedPhoto({ path, label }: { path: string; label: string }) {
-  const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    let objectUrl = "";
-    database()!
-      .storage.from(PHOTO_BUCKET)
-      .download(path)
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (error || !data) {
-          setFailed(true);
-          return;
-        }
-        objectUrl = URL.createObjectURL(data);
-        setUrl(objectUrl);
-        setFailed(false);
-      })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
-    return () => {
-      active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [path]);
   if (failed)
     return (
       <span className="photo-unavailable">
@@ -112,21 +85,15 @@ function UploadedPhoto({ path, label }: { path: string; label: string }) {
         <span>Refresh to retry</span>
       </span>
     );
-  return url ? (
+  return (
     <Image
       className="vehicle-photo"
-      src={url}
+      src={`/api/photos/${path}`}
       alt={label}
       fill
       unoptimized
       sizes="(max-width:600px) 90vw, 40vw"
       onError={() => setFailed(true)}
-    />
-  ) : (
-    <span
-      className="photo-loading skeleton"
-      role="status"
-      aria-label="Loading vehicle photo"
     />
   );
 }
